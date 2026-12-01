@@ -108,12 +108,9 @@ function mesesDeCaptura($conexion, $anio)
 // Campos de cierre del seguimiento (Evidencias, Causas, Acuerdos y Observaciones de Planeación).
 // Ya NO se muestran solos por fecha: solo cuando Planeación los muestra con el botón "Mostrar evidencias"
 // del detalle del área (planes_trabajo.cierre_habilitado), un semestre a la vez.
-// Con "Habilitar todos los meses" (botón temporal de Planeación) también se muestran.
+// "Habilitar todos los meses" solo abre los meses: NO muestra estos campos.
 function cierreVisible($conexion, $anio, $periodo, $planId = null)
 {
-    if (todosLosMesesHabilitados($conexion, $anio)) {
-        return true;
-    }
     return $planId && cierreHabilitadoPorPlaneacion($conexion, $planId) === $periodo;
 }
 

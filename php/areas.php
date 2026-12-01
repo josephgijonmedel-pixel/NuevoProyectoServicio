@@ -2,6 +2,7 @@
 // "Ver áreas" de la Coordinación de Planeación.
 //   GET  areas.php                   → lista de áreas con PTA del año activo y su estado de revisión
 //   GET  areas.php?id=5              → datos de un área y su plan anual completo (12 meses, programado y realizado)
+//   GET  areas.php?accion=historial[&anio=2025] y areas.php?id=5&anio=2025 → historial de PTA finalizados
 //   POST areas.php?accion=revisar    → Planeación acepta o rechaza un PTA en revisión.
 //        Recibe JSON {id: 5, decision: "aceptar" | "rechazar", motivo: "..."} (motivo obligatorio al rechazar)
 //
@@ -52,7 +53,23 @@ try {
         responderJson(["error" => "Método no permitido."], 405);
     }
 
+    // Historial ("Historial de Planes de Trabajo"): solo los PTA de los años que Planeación ya finalizó
+    //   ?accion=historial            → años finalizados
+    //   ?accion=historial&anio=2025  → áreas con PTA aceptado ese año
+    if (($_GET['accion'] ?? '') === 'historial') {
+        if (isset($_GET['anio'])) {
+            $anioHistorial = anioDelHistorial($conexion, (int) $_GET['anio']);
+            responderJson(["anio" => $anioHistorial, "areas" => areasDelHistorial($conexion, $anioHistorial)]);
+        }
+        responderJson(["anios" => aniosFinalizados($conexion)]);
+    }
+
     if (isset($_GET['id'])) {
+        // ?id=5&anio=2025 → PTA completo de un año del historial (solo lectura)
+        if (isset($_GET['anio'])) {
+            $anioHistorial = anioDelHistorial($conexion, (int) $_GET['anio']);
+            responderJson(detalleArea($conexion, (int) $_GET['id'], $anioHistorial, true));
+        }
         responderJson(detalleArea($conexion, (int) $_GET['id'], $anio));
     }
     responderJson([
@@ -103,7 +120,8 @@ function listaAreas($conexion, $anio)
     return $areas;
 }
 
-function detalleArea($conexion, $unidadId, $anio)
+// $historial = true: consulta de un año ya finalizado (también áreas que después se dieron de baja)
+function detalleArea($conexion, $unidadId, $anio, $historial = false)
 {
     $consulta = mysqli_prepare(
         $conexion,
@@ -112,7 +130,7 @@ function detalleArea($conexion, $unidadId, $anio)
          FROM unidades_responsables ur
          LEFT JOIN tipo_unidad t ON t.id = ur.tipo_unidad_id
          LEFT JOIN cargos c ON c.id = ur.cargo_id
-         WHERE ur.id = ? AND ur.activo = 1"
+         WHERE ur.id = ?" . ($historial ? "" : " AND ur.activo = 1")
     );
     mysqli_stmt_bind_param($consulta, "i", $unidadId);
     mysqli_stmt_execute($consulta);
@@ -135,7 +153,7 @@ function detalleArea($conexion, $unidadId, $anio)
     $plan = mysqli_fetch_assoc(mysqli_stmt_get_result($consulta));
     mysqli_stmt_close($consulta);
 
-    return [
+    $respuesta = [
         "anio" => $anio,
         "finalizado" => ptaFinalizado($conexion, $anio),   // PTA cerrado: ya no se acepta ni rechaza
         "semestre_actual" => semestreActual($anio),         // 1 o 2: la pestaña con la que abre el detalle
@@ -172,8 +190,83 @@ function detalleArea($conexion, $unidadId, $anio)
                 2 => estadoCierre($conexion, $anio, $plan, 2),
             ],
         ] : null,
-        "acciones" => $plan ? agregarCierres($conexion, (int) $plan['id'], accionesDelPlan($conexion, (int) $plan['id'])) : [],
+        "acciones" => $plan ? agregarCierres($conexion, (int) $plan['id'], accionesDelPlan($conexion, (int) $plan['id'], $historial)) : [],
     ];
+    if ($historial && $plan) {
+        $respuesta = ajustarDetalleHistorial($conexion, $respuesta, (int) $plan['id']);
+    }
+    return $respuesta;
+}
+
+// Historial: el PTA ya finalizado se muestra tal como quedó, "hasta donde llegó el área":
+//   - Realizado: todo lo que el área capturó, aunque no haya presionado "Subir avance"
+//   - todos los meses cuentan (un mes sin capturar se ve como 0)
+//   - Evidencias, Causas, Acuerdos y Observaciones de cada seguimiento que el área empezó, en solo lectura
+function ajustarDetalleHistorial($conexion, $respuesta, $planId)
+{
+    $respuesta['plan']['meses_realizado_cerrados'] = range(1, 12);
+    foreach ([1, 2] as $periodo) {
+        $respuesta['plan']['cierre'][$periodo] = [
+            "visible" => obtenerSeguimientoId($conexion, $planId, $periodo) !== null,
+            "subido" => true,
+            "observaciones_enviadas" => fechaObservaciones($conexion, $planId, $periodo),
+            "editable" => false,
+        ];
+    }
+    return $respuesta;
+}
+
+// Id del seguimiento (1 o 2) del plan, o null si el área nunca lo abrió
+function obtenerSeguimientoId($conexion, $planId, $periodo)
+{
+    $consulta = mysqli_prepare($conexion, "SELECT id FROM seguimientos WHERE plan_id = ? AND periodo = ?");
+    mysqli_stmt_bind_param($consulta, "ii", $planId, $periodo);
+    mysqli_stmt_execute($consulta);
+    $fila = mysqli_fetch_row(mysqli_stmt_get_result($consulta));
+    mysqli_stmt_close($consulta);
+    return $fila ? (int) $fila[0] : null;
+}
+
+// ---------------------------------------------------------------------
+// Historial ("Historial de Planes de Trabajo")
+// ---------------------------------------------------------------------
+
+// Años cuyo PTA ya finalizó Planeación (el más reciente primero)
+function aniosFinalizados($conexion)
+{
+    $filas = mysqli_fetch_all(mysqli_query($conexion, "SELECT anio FROM periodos WHERE finalizado = 1 ORDER BY anio DESC"));
+    return array_map(fn($fila) => (int) $fila[0], $filas);
+}
+
+// Solo se consultan en el historial los años ya finalizados
+function anioDelHistorial($conexion, $anio)
+{
+    if (!ptaFinalizado($conexion, $anio)) {
+        responderJson(["error" => "El PTA de ese año todavía no se finaliza, por eso aún no está en el historial."], 404);
+    }
+    return $anio;
+}
+
+// Áreas con PTA aceptado en ese año. El responsable es el que firmó el PTA de ese año.
+function areasDelHistorial($conexion, $anio)
+{
+    $consulta = mysqli_prepare(
+        $conexion,
+        "SELECT ur.id, ur.nombre, t.nombre AS tipo, p.responsable_nombre AS responsable
+         FROM planes_trabajo p
+         JOIN unidades_responsables ur ON ur.id = p.unidad_responsable_id
+         LEFT JOIN tipo_unidad t ON t.id = ur.tipo_unidad_id
+         WHERE p.anio = ? AND p.estado = 'APROBADO'
+         ORDER BY ur.nombre"
+    );
+    mysqli_stmt_bind_param($consulta, "i", $anio);
+    mysqli_stmt_execute($consulta);
+    $areas = mysqli_fetch_all(mysqli_stmt_get_result($consulta), MYSQLI_ASSOC);
+    mysqli_stmt_close($consulta);
+    foreach ($areas as &$area) {
+        $area['id'] = (int) $area['id'];
+    }
+    return $areas;
 }
 
 // Acepta o rechaza el PTA de un área. Solo se puede revisar un PTA en revisión (ENVIADO).
@@ -247,7 +340,8 @@ function revisarPlan($conexion, $datos, $anio)
 }
 
 // Acciones del plan con sus textos y los 12 meses de programado (p) y realizado (r)
-function accionesDelPlan($conexion, $planId)
+// $todoLoCapturado = true (historial): Realizado es todo lo que el área capturó, lo haya subido o no
+function accionesDelPlan($conexion, $planId, $todoLoCapturado = false)
 {
     $consulta = mysqli_prepare(
         $conexion,
@@ -291,8 +385,8 @@ function accionesDelPlan($conexion, $planId)
         $consulta = mysqli_prepare(
             $conexion,
             // Planeación solo ve lo que el área subió con "Subir avance" (realizado_enviado),
-            // no lo que el área está capturando todavía (realizado)
-            "SELECT m.accion_id, m.mes, m.programado, m.realizado_enviado AS realizado
+            // no lo que el área está capturando todavía (realizado). En el historial, todo lo capturado.
+            "SELECT m.accion_id, m.mes, m.programado, " . ($todoLoCapturado ? "m.realizado" : "m.realizado_enviado") . " AS realizado
              FROM metas_mensuales m JOIN acciones_estrategicas a ON a.id = m.accion_id
              WHERE a.plan_id = ?"
         );

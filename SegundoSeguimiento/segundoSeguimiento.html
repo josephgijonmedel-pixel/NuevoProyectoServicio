@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Segundo Seguimiento Jul-Dic</title>
-  <link rel="stylesheet" href="../SegundoSeguimiento/style.css?v=20261126j">
+  <link rel="stylesheet" href="../SegundoSeguimiento/style.css?v=20261201o">
 </head>
 <body>
 
 <div class="contenedor">
   <!-- Banner / Encabezado -->
   <div class="encabezado">
-    <img src="../img/cgzs.png?v=20261126j" alt="CGZS" class="logo logo-izquierdo">
-    <img src="../img/Elfuturo.png?v=20261126j" alt="El Futuro es Hoy" class="logo logo-derecho">
+    <img src="../img/cgzs.png?v=20261201o" alt="CGZS" class="logo logo-izquierdo">
+    <img src="../img/Elfuturo.png?v=20261201o" alt="El Futuro es Hoy" class="logo logo-derecho">
     <h1>Coordinación General de la Zona Sur</h1>
     <h2>Seguimiento de Segundo Semestre PTA <span id="anioEncabezado"></span></h2>
   </div>
@@ -23,6 +23,9 @@
     <span class="raya"></span>
     <span class="raya"></span>
   </button>
+
+  <!-- Nombre de la Unidad Responsable: centrado, a la altura del botón del menú (lo pone el JavaScript) -->
+  <div class="nombre-unidad-pagina" id="nombreUnidadPagina"></div>
 
   <!-- Fondo oscuro detrás del menú lateral mientras está abierto -->
   <div class="menu-fondo" id="menuFondo"></div>
@@ -45,11 +48,11 @@
           <span>Ver áreas</span>
         </a>
       </li>
-      <!-- Historial de PTA de años anteriores (solo Planeación). Todavía sin función: se hará después -->
+      <!-- Historial de PTA de los años ya finalizados (solo Planeación) -->
       <li id="menuMisPlanes" hidden>
-        <a class="menu-enlace" aria-disabled="true" title="Próximamente">
+        <a href="../Areas/historial.html" class="menu-enlace">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          <span>Mis Planes de trabajo</span>
+          <span>Historial de Planes de Trabajo</span>
         </a>
       </li>
       <li>
@@ -68,14 +71,6 @@
   </nav>
 
   <form id="formSeguimiento2">
-    <!-- Sección de Unidad Responsable -->
-    <div class="caja-unidad">
-      <div class="grupo-campo">
-        <label for="unidadResponsable">Nombre de la Unidad Responsable:</label>
-        <input type="text" id="unidadResponsable" class="campo-bloqueado" readonly value="">
-      </div>
-    </div>
-
     <div class="titulo-seccion">
       <span>SEGUIMIENTO DEL SEGUNDO SEMESTRE</span>
     </div>
@@ -125,6 +120,28 @@
         <tbody id="cuerpoSeguimiento2">
           <!-- Carga dinámicamente con texto plano -->
         </tbody>
+        <!-- Total de la Unidad Responsable (solo de este semestre). Lo llena el JavaScript:
+             Abs = suma de todas las acciones; % Realizado = promedio de los % de cada acción -->
+        <tfoot id="pieTotalUnidad" hidden>
+          <tr class="fila-total-area">
+            <td colspan="4" rowspan="2" class="celda-titulo-total">TOTAL DE LA UNIDAD RESPONSABLE</td>
+            <td class="col-var"><span class="etiqueta-programado">Programado</span></td>
+            <td colspan="6"></td>
+            <td class="celda-subtotal" id="total-unidad-absP">0</td>
+            <td class="celda-subtotal" id="total-unidad-pctP">0%</td>
+            <!-- Espacio bajo los campos de cierre (se muestran junto con ellos) -->
+            <td rowspan="2" class="col-cierre" hidden></td>
+            <td rowspan="2" class="col-cierre" hidden></td>
+            <td rowspan="2" class="col-cierre" hidden></td>
+            <td rowspan="2" class="col-cierre" hidden></td>
+          </tr>
+          <tr class="fila-total-area">
+            <td class="col-var"><span class="etiqueta-realizado">Realizado</span></td>
+            <td colspan="6"></td>
+            <td class="celda-realizado" id="total-unidad-absR">0</td>
+            <td id="total-unidad-pctR">0%</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
 
@@ -155,6 +172,6 @@
   </div>
 </div>
 
-<script src="../SegundoSeguimiento/app.js?v=20261126j"></script>
+<script src="../SegundoSeguimiento/app.js?v=20261201o"></script>
 </body>
 </html>

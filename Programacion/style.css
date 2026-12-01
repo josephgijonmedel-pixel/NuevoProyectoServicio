@@ -249,22 +249,23 @@ body.menu-abierto .boton-menu {
   text-transform: uppercase;
 }
 
-/* La caja donde se muestra el nombre de la Unidad Responsable */
-.caja-unidad {
+/* Nombre de la Unidad Responsable centrado, en la misma franja que el botón del menú.
+   El margen negativo (66px del botón + 14px de su margen) lo sube a la altura del botón;
+   el padding igual a ambos lados lo deja centrado sin encimarse con el botón si el nombre es largo. */
+.nombre-unidad-pagina {
   display: flex;
-  gap: 15px;
-  align-items: flex-end;
-  background-color: #f4f6f9;
-  padding: 15px;
-  border-radius: 6px;
-  border: 1px solid var(--color-borde);
-  margin-bottom: 25px;
+  align-items: center;
+  justify-content: center;
+  min-height: 66px;
+  margin: -80px 0 14px 0;
+  padding: 0 86px;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--azul-oscuro);
+  line-height: 1.2;
 }
-
-/* Dentro de la caja de la unidad, el campo ocupa todo el ancho disponible */
-.caja-unidad .grupo-campo {
-  flex: 1;
-}
+.nombre-unidad-pagina:empty { visibility: hidden; }
 
 /* Grupo de etiqueta + campo, uno debajo del otro */
 .grupo-campo {
@@ -746,6 +747,13 @@ input.campo-bloqueado.pct-bajo    { background-color: #ff0019e9 !important; colo
     margin: 0 0 12px 0;
   }
 
+  /* El nombre de la unidad sigue a la altura del botón (54px + 12px de margen) */
+  .nombre-unidad-pagina {
+    min-height: 54px;
+    margin: -66px 0 12px 0;
+    padding: 0 64px;
+  }
+
   /* En celular el menú ocupa toda la altura de la pantalla */
   .menu-lateral {
     top: 0;
@@ -757,12 +765,6 @@ input.campo-bloqueado.pct-bajo    { background-color: #ff0019e9 !important; colo
   /* Menos espacio dentro del formulario */
   form {
     padding: 14px;
-  }
-
-  /* Caja de la unidad más compacta */
-  .caja-unidad {
-    align-items: stretch;
-    padding: 12px;
   }
 
   /* La tabla se desliza de lado con el dedo, sin mover toda la página */

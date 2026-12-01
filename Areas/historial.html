@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Historial de Planes de Trabajo</title>
+  <link rel="stylesheet" href="../Areas/style.css?v=20261201o">
+</head>
+<body>
+
+<div class="contenedor">
+  <!-- Banner / Encabezado -->
+  <div class="encabezado">
+    <img src="../img/cgzs.png?v=20261201o" alt="CGZS" class="logo logo-izquierdo">
+    <img src="../img/Elfuturo.png?v=20261201o" alt="El Futuro es Hoy" class="logo logo-derecho">
+    <h1>Coordinación General de la Zona Sur</h1>
+    <h2>HISTORIAL DE PLANES DE TRABAJO ANUAL</h2>
+  </div>
+
+  <!-- Botón de tres líneas que abre/cierra el menú lateral de navegación -->
+  <button type="button" class="boton-menu" id="botonMenu" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="menuLateral">
+    <span class="raya"></span>
+    <span class="raya"></span>
+    <span class="raya"></span>
+  </button>
+
+  <!-- Fondo oscuro detrás del menú lateral mientras está abierto -->
+  <div class="menu-fondo" id="menuFondo"></div>
+
+  <!-- Menú lateral de navegación -->
+  <nav class="menu-lateral" id="menuLateral">
+    <div class="menu-nombre-unidad" id="menuNombreUnidad"></div>
+    <ul class="menu-lista">
+      <li>
+        <a href="../Programacion/programacion.html" class="menu-enlace">
+          <span class="icono-menu" style="--icono: url(../img/icon/home.svg)" aria-hidden="true"></span>
+          <span>Mi plan de trabajo</span>
+        </a>
+      </li>
+      <li id="menuVerAreas">
+        <a href="../Areas/areas.html" class="menu-enlace">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Ver áreas</span>
+        </a>
+      </li>
+      <!-- Historial de PTA de años anteriores (solo Planeación) -->
+      <li id="menuMisPlanes">
+        <a href="../Areas/historial.html" class="menu-enlace menu-enlace-activo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span>Historial de Planes de Trabajo</span>
+        </a>
+      </li>
+      <li>
+        <a href="../UnidadResponsable/unidadResponsable.html" class="menu-enlace">
+          <span class="icono-menu" style="--icono: url(../img/icon/verUnidad.svg)" aria-hidden="true"></span>
+          <span>Mi unidad</span>
+        </a>
+      </li>
+      <li>
+        <a href="../php/logout.php" class="menu-enlace">
+          <span class="icono-menu" style="--icono: url(../img/icon/cerrarSesion.svg)" aria-hidden="true"></span>
+          <span>Cerrar sesión</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <form id="formHistorial" onsubmit="return false;">
+    <div class="titulo-seccion">
+      <span>Historial de Planes de Trabajo</span>
+    </div>
+
+    <!-- Avisos: errores al cargar o historial vacío -->
+    <div id="cajaAvisos" class="caja-aviso" style="display: none;"></div>
+
+    <!-- Solo aparecen los años que Planeación ya finalizó (con "Finalizar PTA") -->
+    <div id="seccionHistorial">
+      <div class="titulo-seccion">
+        <span>Planes de Trabajo de las Áreas (<span id="anioHistorial"></span>)</span>
+      </div>
+
+      <!-- Año del PTA (lista desplegable: el JavaScript pone los años, el más reciente primero) y búsqueda -->
+      <div class="barra-filtros">
+        <div class="grupo-campo grupo-anio">
+          <label for="selectorAnio">Año del PTA:</label>
+          <select id="selectorAnio"></select>
+        </div>
+        <div class="grupo-campo">
+          <label for="buscarHistorial">Buscar área:</label>
+          <input type="text" id="buscarHistorial" placeholder="Nombre del área o del responsable">
+        </div>
+      </div>
+
+      <!-- Áreas con PTA aceptado en el año elegido -->
+      <div class="tabla-desplazable">
+        <table class="tabla-plan tabla-areas">
+          <thead>
+            <tr>
+              <th class="col-area">Área (Unidad Responsable)</th>
+              <th>Tipo</th>
+              <th>Responsable</th>
+              <th class="col-ver">Ver</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoHistorial">
+            <!-- Las filas las agrega el JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Se muestra cuando ningún área coincide (o ese año no hubo PTA aceptados) -->
+      <div id="listaVacia" class="lista-vacia" style="display: none;"></div>
+    </div>
+  </form>
+</div>
+
+<script src="../Areas/app.js?v=20261201o"></script>
+</body>
+</html>

@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ver Áreas - Supervisión de Planes de Trabajo</title>
-  <link rel="stylesheet" href="../Areas/style.css?v=20261126j">
+  <link rel="stylesheet" href="../Areas/style.css?v=20261201o">
 </head>
 <body>
 
 <div class="contenedor">
   <!-- Banner / Encabezado -->
   <div class="encabezado">
-    <img src="../img/cgzs.png?v=20261126j" alt="CGZS" class="logo logo-izquierdo">
-    <img src="../img/Elfuturo.png?v=20261126j" alt="El Futuro es Hoy" class="logo logo-derecho">
+    <img src="../img/cgzs.png?v=20261201o" alt="CGZS" class="logo logo-izquierdo">
+    <img src="../img/Elfuturo.png?v=20261201o" alt="El Futuro es Hoy" class="logo logo-derecho">
     <h1>Coordinación General de la Zona Sur</h1>
     <!-- El año del PTA lo pone el JavaScript (se actualiza al cambiarlo con "Nuevo PTA") -->
     <h2>SEGUIMIENTO DE PLANES DE TRABAJO ANUAL <span id="anioEncabezado"></span></h2>
@@ -44,11 +44,11 @@
           <span>Ver áreas</span>
         </a>
       </li>
-      <!-- Historial de PTA de años anteriores (solo Planeación). Todavía sin función: se hará después -->
+      <!-- Historial de PTA de los años ya finalizados (solo Planeación) -->
       <li id="menuMisPlanes">
-        <a class="menu-enlace" aria-disabled="true" title="Próximamente">
+        <a href="../Areas/historial.html" class="menu-enlace">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          <span>Mis Planes de trabajo</span>
+          <span>Historial de Planes de Trabajo</span>
         </a>
       </li>
       <li>
@@ -79,7 +79,6 @@
       <div class="periodo-info">
         <span class="periodo-etiqueta">Año del PTA</span>
         <span class="periodo-anio" id="periodoActivo">–</span>
-        <span class="periodo-estado" id="periodoEstado"></span>
         <!-- Aviso cuando Planeación habilitó todos los meses de los seguimientos -->
         <span class="periodo-meses" id="periodoMeses"></span>
       </div>
@@ -223,6 +222,6 @@
   </div>
 </div>
 
-<script src="../Areas/app.js?v=20261126j"></script>
+<script src="../Areas/app.js?v=20261201o"></script>
 </body>
 </html>

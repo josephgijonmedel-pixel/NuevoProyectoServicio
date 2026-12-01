@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   mostrarNombreUnidadPropia();
   if (document.getElementById('cuerpoAreas')) cargarLista();
   if (document.getElementById('cuerpoDetalle')) cargarDetalle();
+  if (document.getElementById('cuerpoHistorial')) cargarHistorial();
 });
 
 // Convierte la respuesta del servidor en datos, o lanza un error con su mensaje
@@ -409,13 +410,9 @@ function pintarPeriodo(datos) {
   document.getElementById('contenedorOpcionesArea').hidden = !!datos.finalizado;
   if (datos.finalizado) mostrarOpcionesArea(false);
 
-  // Ya finalizado: se avisa y en lugar de "Finalizar PTA" aparece "Nuevo PTA" (mismo lugar)
+  // Ya finalizado: en lugar de "Finalizar PTA" aparece "Nuevo PTA" (mismo lugar)
   const btnFinalizar = document.getElementById('btnFinalizarPTA');
   const btnNuevo = document.getElementById('btnNuevoPTA');
-  const estado = document.getElementById('periodoEstado');
-  estado.textContent = datos.finalizado
-    ? 'Finalizado' + (datos.fecha_finalizacion ? ' el ' + datos.fecha_finalizacion.slice(0, 10) : '')
-    : '';
   btnFinalizar.hidden = datos.finalizado;
   btnFinalizar.disabled = false;
   btnNuevo.hidden = !datos.finalizado;
@@ -439,8 +436,16 @@ async function finalizarPTA() {
 // Detalle de un área (detalleArea.html?id=5)
 // ---------------------------------------------------------------------
 
+// Detalle abierto desde el historial (detalleArea.html?id=5&anio=2025): PTA de un año finalizado, solo lectura
+let modoHistorial = false;
+
 async function cargarDetalle() {
-  const id = parseInt(new URLSearchParams(window.location.search).get('id'), 10);
+  const parametros = new URLSearchParams(window.location.search);
+  const id = parseInt(parametros.get('id'), 10);
+  const anioHistorial = parseInt(parametros.get('anio'), 10);
+  modoHistorial = !!anioHistorial;
+  if (modoHistorial) prepararDetalleHistorial();
+
   if (!id) {
     document.getElementById('tituloArea').textContent = 'Área no indicada';
     mostrarMensaje('No se indicó qué área consultar. Regresa a "Ver áreas" y elige una.', 'error');
@@ -448,10 +453,11 @@ async function cargarDetalle() {
   }
 
   try {
-    const resultado = await leerRespuesta(await fetch(`${API_AREAS}?id=${id}`));
+    const resultado = await leerRespuesta(await fetch(`${API_AREAS}?id=${id}` + (modoHistorial ? `&anio=${anioHistorial}` : '')));
     pintarFicha(resultado.unidad);
     mostrarAnioEncabezado(resultado.anio);
-    pintarRevision(resultado.plan, id, resultado.finalizado);
+    // En el historial no hay revisión ni opciones: solo se consulta el PTA
+    if (!modoHistorial) pintarRevision(resultado.plan, id, resultado.finalizado);
 
     if (!resultado.plan) {
       mostrarMensaje('Esta área todavía no ha capturado su Plan de Trabajo de este año.', 'info');
@@ -461,6 +467,14 @@ async function cargarDetalle() {
     document.getElementById('tituloArea').textContent = 'Área no disponible';
     mostrarMensaje(error.message, 'error');
   }
+}
+
+// Ajusta el detalle para el historial: el menú marca "Historial de Planes de Trabajo" y el encabezado dice HISTORIAL
+function prepararDetalleHistorial() {
+  document.querySelector('#menuVerAreas .menu-enlace')?.classList.remove('menu-enlace-activo-padre');
+  document.querySelector('#menuMisPlanes .menu-enlace')?.classList.add('menu-enlace-activo-padre');
+  const subtitulo = document.getElementById('subtituloDetalle');
+  if (subtitulo) subtitulo.textContent = ' - HISTORIAL';
 }
 
 // ---------------------------------------------------------------------
@@ -519,18 +533,16 @@ function pintarRevision(plan, unidadId, finalizado) {
   // El área ya subió el avance del mes (y quedó bloqueado): Planeación puede habilitarlo otra vez
   const NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const meses = plan.meses_para_habilitar || [];
-  // Botón para habilitar (o quitar) Evidencias, Causas y Acuerdos: solo con el PTA aceptado y sin finalizar
-  const btnCierre = document.getElementById('btnHabilitarCierre');
-  btnCierre.hidden = plan.estado !== 'APROBADO' || finalizado;
-  // cierre_habilitado: 0 = ninguno, 1 = Primer seguimiento, 2 = Segundo seguimiento
-  const SEMESTRES = { 1: 'primer semestre', 2: 'segundo semestre' };
-  btnCierre.textContent = plan.cierre_habilitado
-    ? `Ocultar evidencias (${SEMESTRES[plan.cierre_habilitado]})`
-    : 'Mostrar evidencias';
-  btnCierre.dataset.habilitado = String(plan.cierre_habilitado || 0);
-  // Semestres cuyas evidencias ya se muestran (por fecha o "Habilitar todos los meses"): en la ventana quedan bloqueados
-  btnCierre.dataset.visible1 = plan.cierre?.[1]?.visible ? '1' : '0';
-  btnCierre.dataset.visible2 = plan.cierre?.[2]?.visible ? '1' : '0';
+  // Botones "Mostrar evidencias 1er / 2do semestre" de esta área (como en "Opciones de área" de Ver áreas):
+  // solo con el PTA aceptado y sin finalizar. El del semestre que ya se muestra sirve para ocultarlo.
+  // cierre_habilitado: 0 = ninguno, 1 = Primer seguimiento, 2 = Segundo seguimiento (un semestre a la vez)
+  cierreHabilitadoArea = plan.cierre_habilitado || 0;
+  document.querySelectorAll('[data-evidencias-area]').forEach(boton => {
+    const periodo = Number(boton.dataset.evidenciasArea);
+    const nombre = periodo === 1 ? '1er' : '2do';
+    boton.hidden = plan.estado !== 'APROBADO' || finalizado;
+    boton.textContent = (cierreHabilitadoArea === periodo ? 'Ocultar' : 'Mostrar') + ` evidencias ${nombre} semestre`;
+  });
 
   // ¿Hay observaciones escritas que el área todavía no ve? (el botón va debajo de la tabla)
   marcarObservacionesPendientes(!!plan.observaciones_pendientes?.[vistaDetalle]);
@@ -546,7 +558,8 @@ function pintarRevision(plan, unidadId, finalizado) {
       : 'Permitir modificar avances';
 
   // El botón "…" solo aparece si hay alguna opción que mostrar (Permitir modificar / Mostrar evidencias)
-  const hayOpciones = !document.getElementById('btnPermitirAvance').hidden || !document.getElementById('btnHabilitarCierre').hidden;
+  const hayOpciones = !document.getElementById('btnPermitirAvance').hidden
+    || [...document.querySelectorAll('[data-evidencias-area]')].some(b => !b.hidden);
   document.getElementById('btnMasRevision').hidden = !hayOpciones;
   if (!hayOpciones) mostrarOpcionesRevision(false);
   barra.hidden = false;
@@ -576,38 +589,37 @@ async function permitirModificarAvance() {
   }
 }
 
-// Botón "Mostrar evidencias": si no hay ninguno habilitado, pregunta el semestre (ventana);
-// si ya hay uno, lo oculta.
-function clicBotonCierre() {
-  const boton = document.getElementById('btnHabilitarCierre');
-  if (boton.dataset.habilitado === '0') {
-    // Si las evidencias de un semestre ya se muestran (ej. el primero, porque ya pasó junio),
-    // su botón queda bloqueado y en gris
-    document.querySelectorAll('#ventanaCierre [data-periodo]').forEach(b => {
-      const yaVisible = boton.dataset['visible' + b.dataset.periodo] === '1';
-      b.disabled = yaVisible;
-      b.title = yaVisible ? 'Las evidencias de este semestre ya se muestran' : '';
-    });
-    document.getElementById('ventanaCierre').style.display = 'flex';
+// Semestre (1 o 2) cuyas evidencias se muestran a esta área; 0 = ninguno
+let cierreHabilitadoArea = 0;
+
+// "Mostrar / Ocultar evidencias 1er o 2do semestre" de esta área (pide confirmar)
+async function clicEvidenciasArea(periodo) {
+  const nombre = periodo === 1 ? '1er' : '2do';
+  if (cierreHabilitadoArea === periodo) {
+    if (await confirmar({
+      titulo: `Ocultar evidencias del ${nombre} semestre`,
+      texto: `¿Ocultar las evidencias del ${nombre} semestre?\n\nEl área ya no las verá hasta que las vuelvas a mostrar.`,
+      botonConfirmar: 'Ocultar',
+      peligro: true
+    })) {
+      cambiarCierreHabilitado(0);
+    }
     return;
   }
-  confirmar({
-    titulo: 'Ocultar evidencias',
-    texto: '¿Ocultar las evidencias?\n\nEl área ya no las verá hasta que las vuelvas a mostrar.',
-    botonConfirmar: 'Ocultar',
-    peligro: true
-  }).then(si => { if (si) cambiarCierreHabilitado(0); });
-}
-
-function cerrarVentanaCierre() {
-  document.getElementById('ventanaCierre').style.display = 'none';
+  const aviso = cierreHabilitadoArea ? `\n\nLas del ${periodo === 1 ? '2do' : '1er'} semestre se ocultarán (solo un semestre a la vez).` : '';
+  if (await confirmar({
+    titulo: `Mostrar evidencias del ${nombre} semestre`,
+    texto: `¿Mostrar las evidencias del ${nombre} semestre? El área podrá llenarlas desde ahora en ese seguimiento.${aviso}`,
+    botonConfirmar: 'Mostrar'
+  })) {
+    cambiarCierreHabilitado(periodo);
+  }
 }
 
 // Planeación muestra Evidencias, Causas y Acuerdos de UN seguimiento (periodo 1 o 2), o los oculta (0)
 async function cambiarCierreHabilitado(periodo) {
-  cerrarVentanaCierre();
-  const boton = document.getElementById('btnHabilitarCierre');
-  boton.disabled = true;
+  const botones = document.querySelectorAll('[data-evidencias-area]');
+  botones.forEach(b => { b.disabled = true; });
   try {
     const resultado = await leerRespuesta(await fetch(API_AREAS + '?accion=cierre', {
       method: 'POST',
@@ -620,7 +632,7 @@ async function cambiarCierreHabilitado(periodo) {
   } catch (error) {
     mostrarMensaje(error.message, 'error');
   } finally {
-    boton.disabled = false;
+    botones.forEach(b => { b.disabled = false; });
   }
 }
 
@@ -683,15 +695,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnAceptarPTA').addEventListener('click', () => abrirVentanaRevision('aceptar'));
   document.getElementById('btnRechazarPTA').addEventListener('click', () => abrirVentanaRevision('rechazar'));
   document.getElementById('btnPermitirAvance').addEventListener('click', permitirModificarAvance);
-  document.getElementById('btnHabilitarCierre').addEventListener('click', clicBotonCierre);
+  document.querySelectorAll('[data-evidencias-area]').forEach(b =>
+    b.addEventListener('click', () => clicEvidenciasArea(Number(b.dataset.evidenciasArea))));
   document.querySelectorAll('#pestanasDetalle .pestana').forEach(b =>
     b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
-  // Ventana del semestre: cada botón trae su periodo en data-periodo
-  const ventanaCierre = document.getElementById('ventanaCierre');
-  ventanaCierre.querySelectorAll('[data-periodo]').forEach(b =>
-    b.addEventListener('click', () => cambiarCierreHabilitado(Number(b.dataset.periodo))));
-  document.getElementById('btnCerrarCierre').addEventListener('click', cerrarVentanaCierre);
-  ventanaCierre.addEventListener('click', (e) => { if (e.target === ventanaCierre) cerrarVentanaCierre(); });
   document.getElementById('btnConfirmarRevision').addEventListener('click', enviarRevision);
   document.getElementById('btnCancelarRevision').addEventListener('click', cerrarVentanaRevision);
   document.getElementById('btnCerrarRevision').addEventListener('click', cerrarVentanaRevision);
@@ -805,7 +812,8 @@ function mostrarDetalle(resultado) {
   }
 
   const actual = String(resultado.semestre_actual || 1);
-  if (!vistaDetalle) vistaDetalle = actual;   // abre en la pestaña del semestre en curso
+  // Abre en la pestaña del semestre en curso; en el historial, en el plan de trabajo completo
+  if (!vistaDetalle) vistaDetalle = modoHistorial ? 'anual' : actual;
   pintarTablaAnual(resultado.acciones, resultado.plan);
   mostrarVista(vistaDetalle);
 }
@@ -958,6 +966,83 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ---------------------------------------------------------------------
+// Historial: "Historial de Planes de Trabajo" (historial.html).
+// Por año (solo los que Planeación ya finalizó): las áreas con PTA aceptado ese año.
+// "Ver" abre el PTA completo del área en el detalle, en solo lectura.
+// ---------------------------------------------------------------------
+
+async function cargarHistorial() {
+  try {
+    const { anios } = await leerRespuesta(await fetch(`${API_AREAS}?accion=historial`));
+    const selector = document.getElementById('selectorAnio');
+    if (anios.length === 0) {
+      document.getElementById('seccionHistorial').hidden = true;
+      mostrarMensaje('Todavía no hay PTA en el historial. Cuando Planeación finalice el PTA de un año, aparecerá aquí.', 'info');
+      return;
+    }
+
+    // Lista desplegable con todos los años, el más reciente primero
+    selector.innerHTML = anios.map(anio => `<option value="${anio}">${anio}</option>`).join('');
+    selector.addEventListener('change', () => mostrarAnioHistorial(Number(selector.value)));
+
+    // Abre el año de la dirección (al regresar de "Ver") o el más reciente
+    const pedido = parseInt(new URLSearchParams(window.location.search).get('anio'), 10);
+    mostrarAnioHistorial(anios.includes(pedido) ? pedido : anios[0]);
+  } catch (error) {
+    mostrarMensaje(error.message, 'error');
+  }
+}
+
+async function mostrarAnioHistorial(anio) {
+  document.getElementById('selectorAnio').value = String(anio);
+  // Guardar el año en la dirección: al volver del PTA de un área, abre el mismo año
+  history.replaceState(null, '', `?anio=${anio}`);
+  document.getElementById('anioHistorial').textContent = anio;
+
+  const tbody = document.getElementById('cuerpoHistorial');
+  tbody.innerHTML = '';
+  try {
+    const { areas } = await leerRespuesta(await fetch(`${API_AREAS}?accion=historial&anio=${anio}`));
+    areas.forEach(area => {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td class="celda-texto">${escaparHtml(area.nombre)}</td>
+        <td>${escaparHtml(area.tipo || '—')}</td>
+        <td class="celda-texto">${escaparHtml(area.responsable || '—')}</td>
+        <td><a href="../Areas/detalleArea.html?id=${area.id}&anio=${anio}" class="boton-ver">Ver</a></td>
+      `;
+      tbody.appendChild(fila);
+    });
+    filtrarHistorial();
+  } catch (error) {
+    mostrarMensaje(error.message, 'error');
+  }
+}
+
+// Búsqueda por nombre del área o del responsable
+function filtrarHistorial() {
+  const texto = normalizar(document.getElementById('buscarHistorial').value);
+  const filas = Array.from(document.querySelectorAll('#cuerpoHistorial tr'));
+  let visibles = 0;
+  filas.forEach(fila => {
+    const mostrar = !texto
+      || normalizar(fila.cells[0].innerText).includes(texto)
+      || normalizar(fila.cells[2].innerText).includes(texto);
+    fila.style.display = mostrar ? '' : 'none';
+    if (mostrar) visibles++;
+  });
+  const vacia = document.getElementById('listaVacia');
+  vacia.textContent = filas.length === 0
+    ? 'Ninguna área tuvo PTA aceptado ese año.'
+    : 'No hay áreas que coincidan con la búsqueda.';
+  vacia.style.display = visibles === 0 ? 'block' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('buscarHistorial')?.addEventListener('input', filtrarHistorial);
+});
+
+// ---------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------
 
@@ -1073,7 +1158,8 @@ function celdasCierre(accion, plan, periodo) {
   if (!estado?.visible) return '';   // al área todavía no se le muestran: aquí tampoco
   const datos = accion.cierre?.[periodo];
   if (!estado.subido || !datos) {
-    return `<td rowspan="2" colspan="4" class="celda-texto col-cierre cierre-${periodo} cierre-sin-subir">El área todavía no sube este seguimiento.</td>`;
+    const texto = modoHistorial ? 'El área no capturó evidencias.' : 'El área todavía no sube este seguimiento.';
+    return `<td rowspan="2" colspan="4" class="celda-texto col-cierre cierre-${periodo} cierre-sin-subir">${texto}</td>`;
   }
   // Los enlaces que escribió el área (Drive, OneDrive, etc.) se pueden abrir con un clic
   const texto = valor => `<td rowspan="2" class="celda-texto celda-complementaria col-cierre cierre-${periodo}">${textoConEnlaces(valor)}</td>`;

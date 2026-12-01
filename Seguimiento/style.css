@@ -229,21 +229,23 @@ body.menu-abierto .boton-menu {
   text-transform: uppercase;
 }
 
-/* CONTENEDOR UNIDAD RESPONSABLE */
-.caja-unidad {
+/* Nombre de la Unidad Responsable centrado, en la misma franja que el botón del menú.
+   El margen negativo (66px del botón + 14px de su margen) lo sube a la altura del botón;
+   el padding igual a ambos lados lo deja centrado sin encimarse con el botón si el nombre es largo. */
+.nombre-unidad-pagina {
   display: flex;
-  gap: 15px;
-  align-items: flex-end;
-  background-color: var(--fondo-unidad);
-  padding: 15px;
-  border-radius: 6px;
-  border: 1px solid var(--color-borde);
-  margin-bottom: 25px;
+  align-items: center;
+  justify-content: center;
+  min-height: 66px;
+  margin: -80px 0 14px 0;
+  padding: 0 86px;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--azul-oscuro);
+  line-height: 1.2;
 }
-
-.caja-unidad .grupo-campo {
-  flex: 1;
-}
+.nombre-unidad-pagina:empty { visibility: hidden; }
 
 .grupo-campo {
   display: flex;
@@ -695,3 +697,7 @@ tr.fila-programado { counter-increment: numero-accion; }
 }
 
 td.col-numero::before { content: counter(numero-accion); }
+
+/* Fila "TOTAL DE LA UNIDAD RESPONSABLE" al final de la tabla */
+tfoot .fila-total-area td { border-top: 1px solid #1b365d; font-weight: bold; }
+.celda-titulo-total { background: #1b365d; color: #fff; text-align: center; font-weight: bold; }

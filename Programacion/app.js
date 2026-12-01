@@ -266,9 +266,9 @@ function recolectarAcciones() {
 // ---------------------------------------------------------------------
 
 function mostrarNombreUnidad(nombre) {
-  const inputUR = document.getElementById('unidadResponsable');
+  const nombrePagina = document.getElementById('nombreUnidadPagina');
   const menuNombreUnidad = document.getElementById('menuNombreUnidad');
-  if (inputUR) inputUR.value = nombre;
+  if (nombrePagina) nombrePagina.textContent = nombre;
   if (menuNombreUnidad) menuNombreUnidad.textContent = nombre;
 }
 
@@ -369,9 +369,8 @@ function ocultarMensaje() {
 
 // Revisa que cada acción tenga línea de acción, descripción y unidad de medida
 function validarFilas() {
-  const todas = filasDeAcciones();
   const filas = filasConDatos();   // las filas que siguen vacías no se revisan
-  const faltantes = [];
+  let hayVacios = false;
 
   document.querySelectorAll('#cuerpoProgramacion .campo-error').forEach(el => el.classList.remove('campo-error'));
 
@@ -381,8 +380,8 @@ function validarFilas() {
   }
 
   filas.forEach((trP) => {
-    const i = todas.indexOf(trP);   // número de la fila en la tabla (para el mensaje "Acción N")
     const requeridos = [
+      ['select[name^="proyecto_"]', 'proyecto estratégico'],
       ['select[name^="lineaAccion_"]', 'línea de acción'],
       ['textarea[name^="accionEstrategica_"]', 'acción estratégica'],
       ['select[name^="unidadMedida_"]', 'unidad de medida'],
@@ -392,17 +391,18 @@ function validarFilas() {
       ['textarea[name^="participantes_"]', 'Participantes'],
       ['textarea[name^="observaciones_generales_"]', 'Observaciones Generales']
     ];
-    requeridos.forEach(([selector, nombre]) => {
+    requeridos.forEach(([selector]) => {
       const campo = trP.querySelector(selector);
       if (!campo.value.trim()) {
-        campo.classList.add('campo-error');
-        faltantes.push({ mensaje: `Acción ${i + 1}: falta ${nombre}.` });
+        campo.classList.add('campo-error');   // se marca en rojo
+        hayVacios = true;
       }
     });
   });
 
-  if (faltantes.length > 0) {
-    mostrarMensaje('Completa los campos marcados en rojo.', 'error', faltantes);
+  // Solo un mensaje general (sin la lista de cada campo): los vacíos ya están marcados en rojo
+  if (hayVacios) {
+    mostrarMensaje('Algunos campos están vacíos. Llena los campos marcados en rojo.', 'error');
     return false;
   }
 
@@ -921,7 +921,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const respuesta = await fetch('../php/usuario.php');
     if (respuesta.ok && (await respuesta.json()).esPlaneacion) {
       opcion.hidden = false;
-      // "Mis Planes de trabajo" (historial de PTA): también solo para Planeación
+      // "Historial de Planes de Trabajo" (historial de PTA): también solo para Planeación
       const misPlanes = document.getElementById('menuMisPlanes');
       if (misPlanes) misPlanes.hidden = false;
     }

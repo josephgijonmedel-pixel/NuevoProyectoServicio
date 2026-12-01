@@ -4,17 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Detalle del Área - Plan de Trabajo Anual</title>
-  <link rel="stylesheet" href="../Areas/style.css?v=20261126j">
+  <link rel="stylesheet" href="../Areas/style.css?v=20261201o">
 </head>
 <body>
 
 <div class="contenedor">
   <!-- Banner / Encabezado -->
   <div class="encabezado">
-    <img src="../img/cgzs.png?v=20261126j" alt="CGZS" class="logo logo-izquierdo">
-    <img src="../img/Elfuturo.png?v=20261126j" alt="El Futuro es Hoy" class="logo logo-derecho">
+    <img src="../img/cgzs.png?v=20261201o" alt="CGZS" class="logo logo-izquierdo">
+    <img src="../img/Elfuturo.png?v=20261201o" alt="El Futuro es Hoy" class="logo logo-derecho">
     <h1>Coordinación General de la Zona Sur</h1>
-    <h2>PLAN DE TRABAJO ANUAL <span id="anioEncabezado"></span> - CONSULTA DE ÁREA</h2>
+    <!-- En el historial, "CONSULTA DE ÁREA" cambia a "HISTORIAL" -->
+    <h2>PLAN DE TRABAJO ANUAL <span id="anioEncabezado"></span><span id="subtituloDetalle"> - CONSULTA DE ÁREA</span></h2>
   </div>
 
   <!-- Botón de tres líneas que abre/cierra el menú lateral de navegación -->
@@ -44,11 +45,11 @@
           <span>Ver áreas</span>
         </a>
       </li>
-      <!-- Historial de PTA de años anteriores (solo Planeación). Todavía sin función: se hará después -->
+      <!-- Historial de PTA de los años ya finalizados (solo Planeación) -->
       <li id="menuMisPlanes">
-        <a class="menu-enlace" aria-disabled="true" title="Próximamente">
+        <a href="../Areas/historial.html" class="menu-enlace">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
-          <span>Mis Planes de trabajo</span>
+          <span>Historial de Planes de Trabajo</span>
         </a>
       </li>
       <li>
@@ -130,8 +131,10 @@
         <div class="revision-mas" id="revisionMas" hidden>
           <!-- Aparece cuando el área ya subió el avance del mes: Planeación puede dejar que lo modifique -->
           <button type="button" class="boton boton-meses" id="btnPermitirAvance" hidden>Permitir modificar avance</button>
-          <!-- Planeación muestra Evidencias, Causas y Acuerdos cuando quiera (ya no se muestran solos por fecha) -->
-          <button type="button" class="boton boton-meses" id="btnHabilitarCierre" hidden>Mostrar evidencias</button>
+          <!-- Planeación muestra Evidencias, Causas y Acuerdos de ESTA área, un semestre a la vez
+               (colores de los encabezados de cada semestre, como en "Opciones de área" de Ver áreas) -->
+          <button type="button" class="boton boton-evidencias-1" data-evidencias-area="1" hidden>Mostrar evidencias 1er semestre</button>
+          <button type="button" class="boton boton-evidencias-2" data-evidencias-area="2" hidden>Mostrar evidencias 2do semestre</button>
         </div>
       </div>
       <div class="revision-botones" id="botonesRevision" hidden>
@@ -212,24 +215,6 @@
 </div>
 
 <!-- Ventana para confirmar la revisión. Al rechazar pide el motivo -->
-<!-- Ventana para elegir en qué semestre mostrar Evidencias, Causas y Acuerdos (solo uno a la vez) -->
-<div class="ventana-fondo" id="ventanaCierre">
-  <div class="ventana-contenido ventana-confirmar-contenido">
-    <div class="ventana-encabezado ventana-confirmar-encabezado">
-      <h3>Mostrar evidencias</h3>
-      <button type="button" class="boton-cerrar-ventana" id="btnCerrarCierre">✕</button>
-    </div>
-    <div class="ventana-cuerpo ventana-confirmar-cuerpo">
-      <p class="ventana-texto">¿En qué semestre quieres mostrar Evidencias?</p>
-      <p class="ventana-nota">El área podrá llenarlos desde ahora en ese seguimiento.</p>
-    </div>
-    <div class="ventana-pie ventana-confirmar-pie ventana-pie-centrado">
-      <button type="button" class="boton boton-confirmar" data-periodo="1">Primer semestre</button>
-      <button type="button" class="boton boton-confirmar" data-periodo="2">Segundo semestre</button>
-    </div>
-  </div>
-</div>
-
 <div class="ventana-fondo" id="ventanaRevision">
   <div class="ventana-contenido ventana-confirmar-contenido">
     <div class="ventana-encabezado ventana-confirmar-encabezado">
@@ -248,6 +233,6 @@
   </div>
 </div>
 
-<script src="../Areas/app.js?v=20261126j"></script>
+<script src="../Areas/app.js?v=20261201o"></script>
 </body>
 </html>

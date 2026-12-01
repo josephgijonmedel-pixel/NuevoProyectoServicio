@@ -296,7 +296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const respuesta = await fetch('../php/usuario.php');
     if (respuesta.ok && (await respuesta.json()).esPlaneacion) {
       opcion.hidden = false;
-      // "Mis Planes de trabajo" (historial de PTA): también solo para Planeación
+      // "Historial de Planes de Trabajo" (historial de PTA): también solo para Planeación
       const misPlanes = document.getElementById('menuMisPlanes');
       if (misPlanes) misPlanes.hidden = false;
     }

@@ -85,9 +85,10 @@ async function cargarSeguimiento() {
     if (encabezado) encabezado.innerText = `SEGUNDO SEMESTRE (${resultado.anio})`;
     mostrarAnioEncabezado(resultado.anio);
 
-    // PTA rechazado: la tabla se queda vacía y solo se explica por qué
-    if (resultado.seguimiento.estado_programacion === 'CON OBSERVACIONES') {
-      mostrarMensaje(resultado.seguimiento.motivo_bloqueo, 'info');
+    // PTA todavía no aceptado (en revisión, rechazado o sin enviar): la tabla se queda vacía
+    // y solo se explica por qué
+    if (resultado.hayPlan && resultado.seguimiento.estado_programacion !== 'APROBADO') {
+      mostrarMensaje(resultado.seguimiento.motivo_bloqueo || 'Podrás capturar tus avances cuando Planeación acepte tu PTA.', 'info');
       return;
     }
 
@@ -98,12 +99,13 @@ async function cargarSeguimiento() {
 
     pintarTabla(resultado.acciones);
     mostrarEstadoSeguimiento(resultado.seguimiento);
+    mostrarAvisoAvanceSubido();
   } catch (error) {
     mostrarMensaje(error.message, 'error');
   }
 }
 
-// Envía lo realizado de cada acción al servidor. Es la última hoja: se queda en la página.
+// Envía lo realizado de cada acción al servidor
 async function guardarSeguimiento() {
   const btnGuardar = document.getElementById('btnGuardarSeguimiento');
   btnGuardar.disabled = true;
@@ -112,15 +114,16 @@ async function guardarSeguimiento() {
 
   try {
     // "Subir avance": guarda y además deja que Planeación vea lo capturado
-    await leerRespuesta(await fetch(API_SEGUIMIENTO + '&accion=subir', {
+    const resultado = await leerRespuesta(await fetch(API_SEGUIMIENTO + '&accion=subir', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ acciones: recolectarRealizado() })
     }));
-
     avisarRealizadoGuardado();
-    // Regresar al Inicio (Programación), donde se ve el plan con lo realizado ya actualizado
-    window.location.href = new URL(PAGINA_PROGRAMACION, window.location.href).href;
+    // Se queda en la misma pestaña: se recarga para ver los meses subidos ya bloqueados,
+    // y al cargar se muestra el aviso "Tu avance se subió…"
+    try { sessionStorage.setItem(CLAVE_AVANCE_SUBIDO, resultado.mensaje); } catch (e) { /* sin almacenamiento: solo no sale el aviso */ }
+    window.location.reload();
   } catch (error) {
     marcarErrores(error.errores);
     mostrarMensaje(error.message, 'error', error.errores);
@@ -231,10 +234,21 @@ function recolectarRealizado() {
 // ---------------------------------------------------------------------
 
 function mostrarNombreUnidad(nombre) {
-  const inputUR = document.getElementById('unidadResponsable');
+  const nombrePagina = document.getElementById('nombreUnidadPagina');
   const menuNombreUnidad = document.getElementById('menuNombreUnidad');
-  if (inputUR) inputUR.value = nombre;
+  if (nombrePagina) nombrePagina.textContent = nombre;
   if (menuNombreUnidad) menuNombreUnidad.textContent = nombre;
+}
+
+// Aviso después de "Subir avance" (la página se recargó): se muestra una sola vez
+const CLAVE_AVANCE_SUBIDO = 'pta-avance-subido';
+function mostrarAvisoAvanceSubido() {
+  let mensaje = null;
+  try {
+    mensaje = sessionStorage.getItem(CLAVE_AVANCE_SUBIDO);
+    sessionStorage.removeItem(CLAVE_AVANCE_SUBIDO);
+  } catch (e) { /* sin almacenamiento */ }
+  if (mensaje) mostrarMensaje(mensaje, 'exito');
 }
 
 function mostrarAvisoSinProgramacion() {
@@ -478,6 +492,8 @@ function pintarTabla(acciones) {
 
     calcularTotalesSeguimiento2(id);
   });
+
+  calcularTotalesUnidad();
 }
 
 function calcularTotalesSeguimiento2(id) {
@@ -508,6 +524,38 @@ function calcularTotalesSeguimiento2(id) {
     cellPctR.innerText = `${pctR}%`;
     cellPctR.className = clasePorcentaje(pctR);
   }
+
+  // Cada cambio en una acción también cambia el total de la unidad
+  calcularTotalesUnidad();
+}
+
+// Fila "TOTAL DE LA UNIDAD RESPONSABLE" (tfoot), solo de este semestre:
+//   Abs          → suma de los Abs de todas las acciones
+//   % Realizado  → suma de los % de Realizado de cada acción ÷ número de acciones (promedio)
+//   % Programado → 100% si hay algo programado
+function calcularTotalesUnidad() {
+  const filas = filasDeAcciones();
+  const pie = document.getElementById('pieTotalUnidad');
+  if (pie) pie.hidden = filas.length === 0;   // sin acciones (p. ej. PTA rechazado) no se muestra
+
+  let absP = 0, absR = 0, sumaPct = 0;
+  filas.forEach(trP => {
+    const id = trP.dataset.fila;
+    absP += parseInt(document.getElementById(`seg2-absP-${id}`)?.innerText, 10) || 0;
+    absR += parseInt(document.getElementById(`seg2-absR-${id}`)?.innerText, 10) || 0;
+    sumaPct += parseFloat(document.getElementById(`seg2-pctR-${id}`)?.innerText) || 0;   // parseFloat ignora el "%"
+  });
+  const pctP = absP > 0 ? '100.0' : 0;
+  const pctR = filas.length > 0 ? (sumaPct / filas.length).toFixed(1) : 0;
+
+  document.getElementById('total-unidad-absP').innerText = absP;
+  document.getElementById('total-unidad-absR').innerText = absR;
+  const celdaPctP = document.getElementById('total-unidad-pctP');
+  celdaPctP.innerText = `${pctP}%`;
+  celdaPctP.className = 'celda-subtotal ' + clasePorcentaje(pctP);
+  const celdaPctR = document.getElementById('total-unidad-pctR');
+  celdaPctR.innerText = `${pctR}%`;
+  celdaPctR.className = clasePorcentaje(pctR);
 }
 
 // Color según el porcentaje: verde >= 80, amarillo >= 60, naranja > 40, rojo el resto
@@ -569,7 +617,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const respuesta = await fetch('../php/usuario.php');
     if (respuesta.ok && (await respuesta.json()).esPlaneacion) {
       opcion.hidden = false;
-      // "Mis Planes de trabajo" (historial de PTA): también solo para Planeación
+      // "Historial de Planes de Trabajo" (historial de PTA): también solo para Planeación
       const misPlanes = document.getElementById('menuMisPlanes');
       if (misPlanes) misPlanes.hidden = false;
     }

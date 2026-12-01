@@ -134,8 +134,9 @@ function armarRespuesta($conexion, $unidadId, $anio, $periodo, $primerMes)
             // Ya los subió: quedan bloqueados hasta que Planeación los habilite
             "aviso_cierre" => $cierreVisible && $cierreBloqueado ? AVISO_CIERRE_BLOQUEADO : null,
         ],
-        // Con el PTA rechazado no se manda nada: la tabla del seguimiento se ve vacía hasta que Planeación lo acepte
-        "acciones" => $plan && $plan['estado'] !== 'CON OBSERVACIONES' ? obtenerAcciones($conexion, (int) $plan['id'], $primerMes, $seguimiento ? (int) $seguimiento['id'] : null) : [],
+        // Mientras Planeación no acepte el PTA (borrador, en revisión o rechazado) no se manda nada:
+        // la tabla del seguimiento se ve vacía
+        "acciones" => $plan && $plan['estado'] === 'APROBADO' ? obtenerAcciones($conexion, (int) $plan['id'], $primerMes, $seguimiento ? (int) $seguimiento['id'] : null) : [],
     ];
 }
 
@@ -444,6 +445,7 @@ function motivoBloqueo($plan, $finalizado, $anio)
         case 'APROBADO':
             return "Tu PTA final ya se envió a Planeación; ya no se puede modificar.";
         default:
-            return "Todavía no puedes capturar tus avances.";
+            // Borrador: todavía no lo envía a revisión
+            return "Envía tu PTA a revisión desde Mi plan de trabajo. Podrás capturar tus avances cuando Planeación lo acepte.";
     }
 }

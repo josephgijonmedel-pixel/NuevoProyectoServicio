@@ -592,6 +592,9 @@ button.resumen-card[aria-pressed="true"] {
   flex: 1 1 200px;
 }
 
+/* Historial: la lista del año es angosta; la búsqueda ocupa el resto */
+.barra-filtros .grupo-anio { flex: 0 0 160px; }
+
 .barra-filtros select {
   width: 100%;
   padding: 8px;
@@ -794,10 +797,6 @@ table.tabla-areas tbody tr:hover {
 
 #btnFinalizarPTA:disabled { opacity: 0.6; cursor: not-allowed; }
 
-/* "Finalizado el 2026-11-05" debajo del año */
-.periodo-estado { font-size: 0.8rem; font-weight: bold; color: #c82333; }
-.periodo-estado:empty { display: none; }
-
 /* Revisión del PTA en el detalle del área: estado + botones Aceptar / Rechazar */
 .barra-revision {
   display: flex;
@@ -894,8 +893,8 @@ table.tabla-areas tbody tr:hover {
 /* Las ventanas ya no llevan icono: si el espacio del icono está vacío, no ocupa lugar */
 .ventana-icono:empty { display: none; }
 
-/* Botón de Planeación para habilitar un avance ya subido (solo aparece cuando hay uno) */
-#btnPermitirAvance[hidden], #btnHabilitarCierre[hidden] { display: none; }
+/* Botones de Planeación en el detalle: habilitar un avance ya subido y mostrar evidencias por semestre */
+#btnPermitirAvance[hidden], [data-evidencias-area][hidden] { display: none; }
 
 /* "PTA aceptado el" en los datos del área: solo se ve cuando el PTA ya fue aceptado */
 #fichaDatoAceptado[hidden] { display: none; }
@@ -916,9 +915,6 @@ textarea.campo-observacion {
 }
 textarea.campo-observacion.observacion-guardada { border-color: #28a745; }
 textarea.campo-observacion.campo-error { border-color: #dc3545; background-color: #fff5f5; }
-
-/* Ventana "Mostrar evidencias": el semestre que ya se muestra queda bloqueado y en gris */
-#ventanaCierre .boton[disabled] { background-color: #adb5bd; color: #ffffff; opacity: 1; cursor: not-allowed; }
 
 /* "Observaciones enviadas": no hay nada nuevo que enviar (gris y bloqueado) */
 #btnEnviarObservaciones:disabled { background-color: #adb5bd; opacity: 1; cursor: not-allowed; }
